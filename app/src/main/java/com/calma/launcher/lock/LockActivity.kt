@@ -129,6 +129,8 @@ class LockActivity : ComponentActivity() {
 
     private val now = mutableLongStateOf(System.currentTimeMillis())
     private val battery = mutableIntStateOf(-1)
+    /** True mientras la pantalla de bloqueo se ve (con la pantalla apagada, nada se anima). */
+    private val started = mutableStateOf(false)
     private val charging = mutableStateOf(false)
     private var background: Bitmap? = null
 
@@ -168,12 +170,21 @@ class LockActivity : ComponentActivity() {
                 val reposo = Prefs.reposo && charging.value
                 var peek by remember { mutableStateOf(false) }
                 LaunchedEffect(reposo) { peek = false }
-                if (reposo && !peek) {
+                // Con música: modo "Reproduciendo" (gana al reposo mientras suena)
+                val nowPlaying = Prefs.lockMusic && Live.hasMedia
+                if (reposo && !peek && !(nowPlaying && Live.playing)) {
                     ReposoScreen(
                         nowMs = now.longValue,
                         battery = battery.intValue,
                         onTap = { peek = true },
                         onUnlock = { unlock() },
+                    )
+                } else if (nowPlaying) {
+                    NowPlayingScreen(
+                        nowMs = now.longValue,
+                        active = started.value,
+                        onUnlock = { unlock() },
+                        onOpen = { pi, pkg, cancelKey -> openAfterUnlock(pi, pkg, cancelKey) },
                     )
                 } else {
                     LockScreen(
@@ -190,6 +201,7 @@ class LockActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        started.value = true
         val f = IntentFilter().apply {
             addAction(Intent.ACTION_TIME_TICK)
             addAction(Intent.ACTION_TIME_CHANGED)
@@ -204,6 +216,7 @@ class LockActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        started.value = false
         try { unregisterReceiver(receiver) } catch (_: Exception) {}
     }
 
@@ -489,7 +502,7 @@ private fun LockScreen(
 
 /** Lista desplegada de notificaciones con quién escribió y qué dice. */
 @Composable
-private fun NotifList(
+internal fun NotifList(
     items: List<NotifItem>,
     es: Boolean,
     onOpen: (NotifItem) -> Unit,
@@ -534,7 +547,7 @@ private fun NotifList(
 }
 
 @Composable
-private fun NotifIcons(list: List<NotifEntry>, total: Int) {
+internal fun NotifIcons(list: List<NotifEntry>, total: Int) {
     Row(
         Modifier
             .clip(RoundedCornerShape(50))

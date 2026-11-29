@@ -85,6 +85,12 @@ object Live {
     fun previous() { try { controller?.transportControls?.skipToPrevious() } catch (_: Exception) {} }
     fun playerIntent(): PendingIntent? = try { controller?.sessionActivity } catch (e: Exception) { null }
     fun playerPackage(): String = controller?.packageName ?: ""
+    fun seekTo(ms: Long) {
+        try { controller?.transportControls?.seekTo(ms.coerceAtLeast(0L)) } catch (_: Exception) {}
+        // Se refleja de inmediato en la barra, sin esperar la respuesta del reproductor
+        positionMs = ms.coerceAtLeast(0L)
+        positionTime = android.os.SystemClock.elapsedRealtime()
+    }
 
     /** Quita una notificación (como deslizarla en el panel). */
     fun dismiss(key: String) {

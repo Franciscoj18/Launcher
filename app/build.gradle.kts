@@ -12,8 +12,8 @@ android {
         applicationId = "com.calma.launcher"
         minSdk = 29          // Android 10 (Moto G9 Play)
         targetSdk = 34
-        versionCode = 9
-        versionName = "1.6"
+        versionCode = 10
+        versionName = "1.7"
     }
 
     signingConfigs {
@@ -79,4 +79,6 @@ dependencies {
     implementation("androidx.savedstate:savedstate-ktx:1.2.1")
     // Instala los perfiles de rendimiento de Compose aunque la app no venga de Play Store
     implementation("androidx.profileinstaller:profileinstaller:1.3.1")
+    // Colores de la carátula (vibrante, claro vibrante, dominante)
+    implementation("androidx.palette:palette-ktx:1.0.0")
 }
